@@ -1,8 +1,13 @@
 # BMO Fridge Buddy: Final Build TODO
 
-Use this file when restarting the hardware work, likely Saturday/Sunday. The
-software is implemented; what remains is hardware hookup, real-device testing,
-service install, and final cleanup.
+## Next Pi session
+
+- [ ] Open the updated app on a phone. Use owner sign-in for real readings. Guest mode has no chart and the demo uses sample data.
+- [ ] Start the Pi and uploader. Compare the OLED, app and a separate thermometer. Check that new readings appear with the right times.
+- [ ] Try the 1h, 24h and 7d views. Check the latest, low and high values as data accumulates.
+- [ ] Stop the uploader and wait for offline status. Verify that inventory still works. Restart the Pi and confirm uploads resume automatically.
+- [ ] Scan a packaged item with the phone camera and add homemade food by name. Reload and check both entries.
+- [ ] Leave it logging overnight and look for missing readings in the morning.
 
 ## Saved session: September 7, 2026
 

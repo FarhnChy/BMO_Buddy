@@ -148,3 +148,23 @@ button:focus-visible, .file-button:focus-within { outline:3px solid #5da998; out
 .guest-banner { padding:10px 16px; text-align:center; background:#d9f1e7; color:#193631; font-size:.9rem; font-weight:650; }
 
 .inventory-panel .section-heading { flex-wrap:wrap; }
+
+.date-options { display:flex; gap:6px; flex-wrap:wrap; }
+.date-options button {
+  min-height:42px; padding:6px 10px; font-size:.85rem; font-weight:650;
+  color:#185e54; background:#edf7f2; border:1px solid #bad6cb; border-radius:12px;
+}
+.date-options button:hover { background:#fff1c1; }
+#stock-count { font-weight:650; font-size:.9rem; }
+#chart-summary { line-height:1.5; }
+.item-actions { flex-wrap:wrap; }
+
+.filter-bar { flex-wrap:wrap; }
+.filter { justify-content:space-between; }
+@media (max-width:520px) {
+  .filter-bar, .date-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .filter { white-space:normal; text-align:left; }
+  .inventory-panel .section-heading > div { width:100%; }
+  .inventory-panel .section-heading button { flex:1; }
+  .inventory-panel .section-heading { gap:10px; }
+}

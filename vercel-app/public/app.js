@@ -147,10 +147,8 @@ async function scanPhoto(event) {
 
 function shelfNote(items) {
   if (!items.length) return "What did you bring home today?";
-  const dated = items.filter(item => item.expires_on)
-    .sort((a, b) => a.expires_on.localeCompare(b.expires_on));
-  if (!dated.length) return "Add a date and I'll tell you what comes up first.";
-  const first = dated[0];
+  const first = items[0];
+  if (!first.expires_on) return "Add a date and I'll tell you what comes up first.";
   const prefix = expirationState(first.expires_on).key === "expired" ? "Past its date" : "Next up";
   return `${prefix}: ${first.name} (${formatDate(first.expires_on)}).`;
 }
@@ -159,6 +157,7 @@ async function loadInventory() {
   const container = $("#inventory");
   try {
     state.inventory = await api("/api/inventory");
+    state.inventory.sort((a, b) => (a.expires_on || "z").localeCompare(b.expires_on || "z"));
     $(".hero .note").textContent = shelfNote(state.inventory);
     updateFilterCounts();
     renderInventory();
@@ -207,16 +206,11 @@ function renderInventory() {
 
 function expirationState(expiresOn) {
   if (!expiresOn) return { key: "undated", label: "No date" };
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const cutoff = new Date(today);
-  cutoff.setDate(cutoff.getDate() + 3);
-  const expiration = new Date(`${expiresOn}T00:00:00`);
-  if (expiration < today) return { key: "expired", label: "Expired" };
-  if (expiration <= cutoff) {
-    return { key: "soon", label: expiration.getTime() === today.getTime() ? "Today" : "Soon" };
-  }
-  return { key: "fresh", label: "Fresh" };
+  if (expiresOn < window.fridgeDate(0)) return { key: "expired", label: "Expired" };
+  const labels = ["Today", "Tomorrow", "In 2 days", "In 3 days"];
+  const days = labels.findIndex((_, index) => expiresOn === window.fridgeDate(index));
+  if (days >= 0) return { key: "soon", label: labels[days] };
+  return { key: "fresh", label: "Later" };
 }
 
 function updateFilterCounts() {
@@ -226,7 +220,9 @@ function updateFilterCounts() {
     const key = expirationState(item.expires_on).key;
     if (key in counts) counts[key] += item.quantity;
   }
+  $("#stock-count").textContent = `${counts.all} item${counts.all === 1 ? "" : "s"} / ${counts.soon} due within 3 days / ${counts.expired} past date`;
   document.querySelectorAll(".filter").forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.filter === state.filter);
     button.querySelector("span").textContent = counts[button.dataset.filter];
   });
 }
@@ -269,7 +265,7 @@ async function loadStatus() {
   try {
     const status = await api("/api/status");
     const temperature = window.fridgeMode === "guest" ? "Local inventory" : window.fridgeMode === "demo" ? "Sample temperature: 37\u00b0F" : !status.pi_online ? "Pi offline - inventory is available" : status.temperature_f === null ? "No temperature sensor" : `${status.temperature_f}°F · ${status.temperature_status}`;
-    $("#status-line").textContent = `${temperature} · ${status.inventory_count} items · ${status.expiring_count} expiring soon`;
+    $("#status-line").textContent = temperature;
     const face = $("#bmo-face");
     face.className = `face ${status.bmo_mood}`;
     face.setAttribute("aria-label", `BMO mood: ${status.bmo_mood}. ${temperature}`);
@@ -282,12 +278,17 @@ async function loadTemperatureHistory(hours = state.historyHours) {
   if (window.fridgeMode === "guest") return;
   state.historyHours = hours;
   document.querySelectorAll(".range").forEach((button) => {
-    button.classList.toggle("active", Number(button.dataset.hours) === hours);
+    const selected = Number(button.dataset.hours) === hours;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", selected);
   });
   try {
-    state.history = await api(`/api/temperature-history?hours=${hours}`);
+    const history = await api(`/api/temperature-history?hours=${hours}`);
+    if (hours !== state.historyHours) return;
+    state.history = history;
     drawTemperatureChart();
   } catch (error) {
+    if (hours !== state.historyHours) return;
     state.history = null;
     $("#temperature-chart").hidden = true;
     $("#chart-empty").hidden = false;
@@ -364,16 +365,26 @@ function drawTemperatureChart() {
   context.fill();
 
   context.fillStyle = "#647a78";
+  const axisFormat = timeMax - timeMin >= 86400000 ? {month:"short", day:"numeric", hour:"numeric"} : {hour:"numeric", minute:"2-digit"};
   context.textAlign = "left";
-  context.fillText(new Date(timeMin).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), padding.left, height - 8);
+  context.fillText(new Date(timeMin).toLocaleString([], axisFormat), padding.left, height - 8);
   context.textAlign = "right";
-  context.fillText(new Date(timeMax).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), width - padding.right, height - 8);
-  $("#chart-summary").textContent = `${last.temperature_f.toFixed(1)}°F latest · ${points.length} readings`;
+  context.fillText(new Date(timeMax).toLocaleString([], axisFormat), width - padding.right, height - 8);
+  const low = Math.min(...temperatures).toFixed(1);
+  const high = Math.max(...temperatures).toFixed(1);
+  $("#chart-summary").textContent = `Latest ${last.temperature_f.toFixed(1)}\u00b0F / Low ${low}\u00b0F / High ${high}\u00b0F / ${points.length} reading${points.length === 1 ? "" : "s"}`;
 }
 
 function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
+
+document.querySelectorAll("[data-days]").forEach(button => {
+  button.addEventListener("click", () => {
+    const days = button.dataset.days;
+    $("#expires-on").value = days === "" ? "" : window.fridgeDate(Number(days));
+  });
+});
 
 $("#lookup").addEventListener("click", () => lookupBarcode());
 $("#start-scan").addEventListener("click", startScanner);
@@ -423,10 +434,12 @@ $("#item-form").addEventListener("submit", async (event) => {
     const result = await api("/api/inventory", { method: "POST", body: JSON.stringify(payload) });
     setMessage(result.message);
     form.reset();
+    $("#search-food").value = "";
+    setInventoryFilter("all");
     $("#quantity").value = 1;
     $("#product-preview").hidden = true;
     await Promise.all([loadInventory(), loadStatus()]);
-    $("#barcode").focus();
+    $("#name").focus();
   } catch (error) {
     setMessage(error.message, true);
   } finally {

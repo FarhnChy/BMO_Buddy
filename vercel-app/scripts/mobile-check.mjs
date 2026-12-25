@@ -43,11 +43,21 @@ try{
   assert.equal(await page.locator('.item-card').count(),0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.ok(await page.locator('.history-panel').isHidden());
+  await page.locator('[data-days="0"]').click();
+  assert.equal(await page.locator('#expires-on').inputValue(), await page.evaluate(() => window.fridgeDate(0)));
+  await page.locator('[data-days=""]').click();
+  assert.equal(await page.locator('#expires-on').inputValue(), '');
   await page.locator('#name').fill('Local pears');
   await page.locator('#item-form [type=submit]').click();
   await page.getByText('Local pears',{exact:true}).waitFor();
   await page.locator('#sign-out').click();
   await page.locator('#demo-start').click();
+  for (const hours of [1,168,24]) {
+    await page.locator(`[data-hours="${hours}"]`).click();
+    assert.ok(await page.locator('#temperature-chart').isVisible());
+    assert.match(await page.locator('#chart-summary').textContent(), /Low 36.8.*High 37.3/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
   await page.locator('.item-card').first().waitFor();
   assert.equal(await page.locator('.item-card').count(),3);
   assert.match(await page.locator('.hero .note').textContent(), /Leftover soup/);
@@ -55,6 +65,25 @@ try{
   await page.locator('#sign-out').click();
   await page.locator('#guest-start').click();
   await page.getByText('Local pears',{exact:true}).waitFor();
+  await page.locator('#name').fill('Homemade soup');
+  await page.locator('[data-days="1"]').click();
+  await page.locator('#quantity').fill('3');
+  await page.locator('#item-form [type=submit]').click();
+  assert.equal(await page.locator('.item-card strong').first().textContent(), 'Homemade soup');
+  assert.equal(await page.locator('.date-badge').first().textContent(), 'Tomorrow');
+  assert.match(await page.locator('#stock-count').textContent(), /4 items .*3 due/);
+  await page.locator('[data-filter="soon"]').click();
+  await page.locator('.edit-item').click();
+  await page.locator('#edit-expires-on').fill('2001-01-01');
+  await page.locator('#edit-form [type=submit]').click();
+  assert.equal(await page.locator('.item-card').count(), 0);
+  await page.locator('[data-filter="expired"]').click();
+  assert.match(await page.locator('#stock-count').textContent(), /0 due .*3 past/);
+  await page.locator('.remove-one').click();
+  assert.equal(await page.locator('.quantity').textContent(), 'x2');
+  await page.locator('.remove-all').click();
+  await page.locator('[data-filter="undated"]').click();
+  assert.equal(await page.locator('.item-card strong').textContent(), 'Local pears');
   await page.locator('#sign-out').click();
   await page.locator('summary').waitFor();
   assert.ok(!requests.some(url => url.includes('/api/')));
@@ -62,6 +91,13 @@ try{
   await page.locator('#login-password').fill(f.password);
   await page.locator('#login-form button').click();
   await page.locator('#app-content').waitFor({state:'visible'});
+  await page.getByText('No readings yet',{exact:true}).waitFor();
+  const reading = await f.call('readings', {method:'POST', authenticated:false,
+    headers:{authorization:`Bearer ${f.env.BMO_DEVICE_TOKEN}`}, body:{temperature_c:4}});
+  assert.equal(reading.status, 201);
+  await page.locator('#refresh').click();
+  await page.locator('#chart-summary').filter({hasText:'Latest 39.2'}).waitFor();
+  assert.ok(await page.locator('#temperature-chart').isVisible());
   assert.equal(await page.locator('.hero .eyebrow').textContent(),'BMO Fridge Buddy');
   assert.equal(requests.some(url=>url.includes('zxing-browser')),false,'Scanner bundle should load only on demand');
   await page.locator('#name').fill('Mobile test soup');await page.locator('#expires-on').fill('2030-01-02');

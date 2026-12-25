@@ -46,6 +46,7 @@
           <p class="eyebrow">BMO Fridge Buddy</p>
           <h1>What’s in the fridge?</h1>
           <p class="note">Let's check the shelves.</p><p id="status-line">Loading fridge status…</p>
+          <p id="stock-count" aria-live="polite"></p>
         </div>
       </header>
 
@@ -64,16 +65,22 @@
         </div>
         <p id="camera-note" class="note">Live scanning requires permission and HTTPS. Taking a photo also works. Add produce or leftovers by name without a barcode. QR food labels can fill in the form for review.</p>
         <form id="item-form">
+          <label>Item name<input id="name" name="name" maxlength="160" placeholder="e.g. Leftover rice" required></label>
           <label>Barcode (optional)<input id="barcode" name="barcode" inputmode="numeric" autocomplete="off" placeholder="Leave blank for produce or leftovers"></label>
           <button id="lookup" type="button" class="secondary">Look up product</button>
           <div id="product-preview" class="product-preview" hidden>
             <img id="product-image" alt="" hidden>
             <div><span>Product found</span><strong id="product-result"></strong></div>
           </div>
-          <label>Item name<input id="name" name="name" maxlength="160" placeholder="Filled automatically, or type a name" required></label>
           <div class="form-row">
             <label>Expiration date<input id="expires-on" name="expires_on" type="date"></label>
             <label>Quantity<input id="quantity" name="quantity" type="number" min="1" max="99" value="1" required></label>
+          </div>
+          <div class="date-options" role="group" aria-label="Set expiration date">
+            <button type="button" data-days="0">Today</button>
+            <button type="button" data-days="1">Tomorrow</button>
+            <button type="button" data-days="3">In 3 days</button>
+            <button type="button" data-days="">Clear</button>
           </div>
           <div id="add-button-root"><button type="submit" class="primary wide">Add to fridge</button></div>
         </form>
@@ -96,7 +103,7 @@
             <span>Connect the Pi uploader to see real temperature readings here. Inventory works while the Pi is offline.</span>
           </div>
         </div>
-        <div class="chart-legend"><span><i class="safe-key"></i>Configured range 32-40 F</span><span id="chart-summary">No readings yet</span></div>
+        <div class="chart-legend"><span><i class="safe-key"></i>Configured range 32-40 F</span><span id="chart-summary" aria-live="polite">No readings yet</span></div>
       </section>
 
       <section class="panel inventory-panel">
@@ -119,7 +126,7 @@
     <template id="item-template">
       <article class="item-card">
         <div class="item-main"><div class="item-title"><strong></strong><span class="date-badge"></span></div><span class="item-meta"></span><small></small></div>
-        <div class="item-actions"><span class="quantity"></span><button class="edit-item">Edit</button><button class="remove-one" aria-label="Remove one item">−1</button><button class="remove-all">Remove</button></div>
+        <div class="item-actions"><span class="quantity"></span><button class="edit-item">Edit</button><button class="remove-one" aria-label="Remove one item">−1</button><button class="remove-all">Remove all</button></div>
       </article>
     </template>
 
