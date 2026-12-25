@@ -265,10 +265,26 @@ async function removeItem(id, all) {
   }
 }
 
+function formatReadingTime(timestamp) {
+  return new Date(timestamp).toLocaleString([], {
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+  });
+}
+
+function describePi(status) {
+  if (!status.last_seen) return "No Pi check-in recorded";
+  const seen = formatReadingTime(status.last_seen);
+  if (!status.pi_online) return `Pi offline · Last seen ${seen}`;
+  if (status.temperature_f === null) return `Pi online · No sensor reading · ${seen}`;
+  return `Pi online · ${status.temperature_f}°F · ${status.temperature_status} · ${seen}`;
+}
+
 async function loadStatus() {
   try {
     const status = await api("/api/status");
-    const temperature = window.fridgeMode === "guest" ? "Local inventory" : window.fridgeMode === "demo" ? "Sample temperature: 37\u00b0F" : !status.pi_online ? "Pi offline - inventory is available" : status.temperature_f === null ? "No temperature sensor" : `${status.temperature_f}°F · ${status.temperature_status}`;
+    let temperature = describePi(status);
+    if (window.fridgeMode === "guest") temperature = "Local inventory";
+    if (window.fridgeMode === "demo") temperature = "Sample temperature: 37\u00b0F";
     $("#status-line").textContent = temperature;
     const face = $("#bmo-face");
     face.className = `face ${status.bmo_mood}`;
@@ -308,7 +324,7 @@ function drawTemperatureChart() {
   if (!points.length) {
     canvas.hidden = true;
     empty.hidden = false;
-    $("#chart-summary").textContent = "No readings yet";
+    $("#chart-summary").textContent = "No readings in this period";
     return;
   }
 
@@ -329,9 +345,9 @@ function drawTemperatureChart() {
   const minimum = Math.floor(Math.min(...temperatures, state.history.safe_min_f) - 2);
   const maximum = Math.ceil(Math.max(...temperatures, state.history.safe_max_f) + 2);
   const timestamps = points.map((point) => new Date(point.timestamp).getTime());
-  const timeMin = Math.min(...timestamps);
-  const timeMax = Math.max(...timestamps);
-  const x = (timestamp) => padding.left + (timeMax === timeMin ? plotWidth / 2 : ((timestamp - timeMin) / (timeMax - timeMin)) * plotWidth);
+  const timeMax = Date.parse(state.history.as_of ?? points.at(-1).timestamp);
+  const timeMin = timeMax - state.history.hours * 3600000;
+  const x = (timestamp) => padding.left + ((timestamp - timeMin) / (timeMax - timeMin)) * plotWidth;
   const y = (temperature) => padding.top + ((maximum - temperature) / (maximum - minimum)) * plotHeight;
 
   context.clearRect(0, 0, width, height);
@@ -358,8 +374,13 @@ function drawTemperatureChart() {
   points.forEach((point, index) => {
     const pointX = x(timestamps[index]);
     const pointY = y(point.temperature_f);
-    if (index === 0) context.moveTo(pointX, pointY);
-    else context.lineTo(pointX, pointY);
+    // Break the line at the same timeout used for Pi status.
+    if (index === 0 || timestamps[index] - timestamps[index - 1] >= state.history.offline_ms) {
+      context.moveTo(pointX, pointY);
+      context.fillRect(pointX - 1.5, pointY - 1.5, 3, 3);
+    } else {
+      context.lineTo(pointX, pointY);
+    }
   });
   context.stroke();
 
@@ -377,7 +398,7 @@ function drawTemperatureChart() {
   context.fillText(new Date(timeMax).toLocaleString([], axisFormat), width - padding.right, height - 8);
   const low = Math.min(...temperatures).toFixed(1);
   const high = Math.max(...temperatures).toFixed(1);
-  $("#chart-summary").textContent = `Latest ${last.temperature_f.toFixed(1)}\u00b0F / Low ${low}\u00b0F / High ${high}\u00b0F / ${points.length} reading${points.length === 1 ? "" : "s"}`;
+  $("#chart-summary").textContent = `Latest ${last.temperature_f.toFixed(1)}\u00b0F at ${formatReadingTime(last.timestamp)} / Low ${low}\u00b0F / High ${high}\u00b0F / ${points.length} reading${points.length === 1 ? "" : "s"}`;
 }
 
 function formatDate(value) {
@@ -458,5 +479,15 @@ if (window.isSecureContext) {
 document.addEventListener("bmo:signed-in", () => { loadInventory(); loadStatus(); loadTemperatureHistory(); });
 
 $("#search-food").addEventListener("input", renderInventory);
-setInterval(() => { if (!$("#app-content").hidden && !document.hidden) { loadStatus(); loadTemperatureHistory(); } }, 60000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app-content").hidden) { loadInventory(); loadStatus(); } else stopScanner(); });
+function refreshTemperature() {
+  if (document.hidden || $("#app-content").hidden) return;
+  loadStatus();
+  loadTemperatureHistory();
+}
+
+setInterval(refreshTemperature, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || $("#app-content").hidden) return stopScanner();
+  loadInventory();
+  refreshTemperature();
+});

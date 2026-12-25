@@ -1,3 +1,4 @@
+const OFFLINE_MS = 3 * 60 * 1000;
 const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const error = (message, status = 400) => json({ error: message }, status);
 function foodInput(body) {
@@ -59,7 +60,7 @@ export async function handleApi(request, env) {
     }
     if (path === "/api/status" && request.method === "GET") {
       const latest = await db.prepare("SELECT * FROM readings ORDER BY id DESC LIMIT 1").first();
-      const online = !!latest && Date.now() - Date.parse(latest.timestamp) < 180000;
+      const online = !!latest && Date.now() - Date.parse(latest.timestamp) < OFFLINE_MS;
       const c = online ? latest.temperature_c : null;
       const counts = await db.prepare("SELECT COALESCE(SUM(quantity), 0) AS total, COALESCE(SUM(CASE WHEN expires_on != '' AND expires_on <= date('now', '+3 days') THEN 1 ELSE 0 END), 0) AS expiring FROM inventory").first();
       return json({ pi_online: online, last_seen: latest?.timestamp || null, temperature_c: c, temperature_f: c === null ? null : Math.round((c * 9 / 5 + 32) * 10) / 10, temperature_status: classify(c), bmo_mood: mood(c), inventory_count: counts.total, expiring_count: counts.expiring });
@@ -67,9 +68,20 @@ export async function handleApi(request, env) {
     if (path === "/api/temperature-history" && request.method === "GET") {
       const hours = Number(url.searchParams.get("hours") || 24);
       if (![1, 24, 168].includes(hours)) return error("Choose 1, 24, or 168 hours.");
-      const cutoff = new Date(Date.now() - hours * 3600000).toISOString();
+      const now = Date.now();
+      const cutoff = new Date(now - hours * 3600000).toISOString();
       const { results } = await db.prepare("SELECT timestamp, temperature_c FROM readings WHERE timestamp >= ? AND temperature_c IS NOT NULL ORDER BY id DESC LIMIT 10080").bind(cutoff).all();
-      return json({ hours, safe_min_f: 32, safe_max_f: 40, points: results.reverse().map(r => ({ ...r, temperature_f: r.temperature_c * 9 / 5 + 32 })) });
+      return json({
+        hours,
+        as_of: new Date(now).toISOString(),
+        offline_ms: OFFLINE_MS,
+        safe_min_f: 32,
+        safe_max_f: 40,
+        points: results.reverse().map(r => ({
+          ...r,
+          temperature_f: r.temperature_c * 9 / 5 + 32,
+        })),
+      });
     }
     if (path === "/api/readings" && request.method === "POST") {
       const body = await request.json();

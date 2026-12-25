@@ -18,9 +18,26 @@ render_unit() {
   sed \
     -e "s|@PROJECT_DIR@|$PROJECT_DIR|g" \
     -e "s|@BMO_USER@|$BMO_USER|g" \
+    -e "s|@USER@|$BMO_USER|g" \
     -e "s|@BACKUP_DIR@|$BACKUP_DIR|g" \
     "$source_file" | sudo tee "$destination_file" >/dev/null
 }
+
+# A cloud-only installation does not expose the local inventory server.
+if [[ "${1:-}" == "--cloud-only" ]]; then
+  if [[ ! -s "$PROJECT_DIR/.env.cloud" ]]; then
+    echo "Configure .env.cloud before installing the uploader." >&2
+    exit 1
+  fi
+  render_unit "$SYSTEMD_DIR/bmo-fridge-cloud.service.in" /etc/systemd/system/bmo-fridge-cloud.service
+  sudo systemctl daemon-reload
+  sudo systemctl enable bmo-fridge-cloud.service
+  sudo systemctl restart bmo-fridge-cloud.service
+  exit 0
+elif (( $# )); then
+  echo "Usage: bash scripts/install_pi_services.sh [--cloud-only]" >&2
+  exit 1
+fi
 
 render_unit "$SYSTEMD_DIR/bmo-fridge-monitor.service.in" /etc/systemd/system/bmo-fridge-monitor.service
 render_unit "$SYSTEMD_DIR/bmo-fridge-web.service.in" /etc/systemd/system/bmo-fridge-web.service

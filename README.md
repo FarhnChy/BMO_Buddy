@@ -1,8 +1,8 @@
 # BMO Fridge Buddy
 
-I wanted to see how cold my fridge gets, and I wanted an excuse to build BMO from *Adventure Time*. So I put a temperature probe in the fridge and gave it a face.
+[Open BMO Fridge Buddy](https://bmo.farhan.fyi) | [Pi setup](docs/pi-setup.md) | [Field tests](TODO.md)
 
-I wanted to be able to glance at BMO and tell if the fridge was getting too warm. These are photos of the little OLED while I was testing the probe.
+The Raspberry Pi reads a DS18B20 probe and displays the temperature and expression on an OLED. Sign in as the owner for live readings.
 
 | Normal: 35.3°F | Warm: 41.7°F | Cold: 27.5°F |
 |:---:|:---:|:---:|

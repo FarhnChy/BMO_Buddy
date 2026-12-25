@@ -36,7 +36,10 @@ test('identity spoofing and device token never grant inventory access',async()=>
     assert.equal((await f.call('readings',{method:'POST',body:{temperature_c:4},authenticated:false})).status,401);
     assert.equal((await f.call('readings',{method:'POST',body:{temperature_c:4},authenticated:false,headers:{authorization:`Bearer ${f.env.BMO_DEVICE_TOKEN}`}})).status,201);
     let status=(await f.call('status')).body; assert.equal(status.pi_online,true); assert.equal(status.temperature_f,39.2);
-    assert.equal((await f.call('temperature-history?hours=24')).body.points.length,1);
+    const history = (await f.call('temperature-history?hours=24')).body;
+    assert.equal(history.points.length, 1);
+    assert.equal(history.offline_ms, 180000);
+    assert.ok(Date.parse(history.as_of) >= Date.parse(history.points[0].timestamp));
     await f.pg.exec("UPDATE readings SET timestamp = '2020-01-01T00:00:00.000Z'");
     status=(await f.call('status')).body;assert.equal(status.pi_online,false);assert.equal(status.temperature_f,null);
   } finally {await f.pg.close();}

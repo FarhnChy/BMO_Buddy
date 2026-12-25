@@ -91,13 +91,19 @@ try{
   await page.locator('#login-password').fill(f.password);
   await page.locator('#login-form button').click();
   await page.locator('#app-content').waitFor({state:'visible'});
-  await page.getByText('No readings yet',{exact:true}).waitFor();
-  const reading = await f.call('readings', {method:'POST', authenticated:false,
-    headers:{authorization:`Bearer ${f.env.BMO_DEVICE_TOKEN}`}, body:{temperature_c:4}});
-  assert.equal(reading.status, 201);
+  await page.getByText(/No Pi check-in recorded/).waitFor();
+  const upload = await f.call('readings', {
+    method: 'POST', authenticated: false, body: { temperature_c: 4 },
+    headers: { authorization: `Bearer ${f.env.BMO_DEVICE_TOKEN}` },
+  });
+  assert.equal(upload.status, 201);
   await page.locator('#refresh').click();
-  await page.locator('#chart-summary').filter({hasText:'Latest 39.2'}).waitFor();
-  assert.ok(await page.locator('#temperature-chart').isVisible());
+  await page.locator('#status-line').filter({ hasText: 'Pi online' }).waitFor();
+  for (const hours of [1, 168, 24]) {
+    await page.locator(`[data-hours="${hours}"]`).click();
+    await page.waitForFunction(value => state.history?.hours === value && state.history.points.length === 1, hours);
+    assert.match(await page.locator('#chart-summary').textContent(), /Low 39.2.*High 39.2/);
+  }
   assert.equal(await page.locator('.hero .eyebrow').textContent(),'BMO Fridge Buddy');
   assert.equal(requests.some(url=>url.includes('zxing-browser')),false,'Scanner bundle should load only on demand');
   await page.locator('#name').fill('Mobile test soup');await page.locator('#expires-on').fill('2030-01-02');
