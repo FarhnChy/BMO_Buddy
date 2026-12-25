@@ -1,4 +1,4 @@
-"""Upload Pi temperature heartbeats to the private cloud app; inventory stays in the cloud."""
+"""Send Pi temperature readings to the hosted app."""
 from __future__ import annotations
 
 import argparse
@@ -25,7 +25,7 @@ def upload_reading(site_url: str, service_token: str, temperature_c: float | Non
                  ("Authorization" if device_token else "OAI-Sites-Authorization"): f"Bearer {service_token}"},
         method="POST",
     )
-    # Refuse redirects so a service credential cannot be sent to another host.
+    # Block redirects to keep the token on the intended host.
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             return None

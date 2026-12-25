@@ -41,7 +41,7 @@ EXPIRING_SOON_DAYS = 3
 FRIDGE_MIN_F = 32.0
 FRIDGE_MAX_F = 40.0
 
-# Open Food Facts asks API users to send a custom User-Agent with contact info.
+# Open Food Facts requires contact info in the User-Agent.
 OPEN_FOOD_FACTS_USER_AGENT = f"BMOFridge/{APP_VERSION} (https://github.com/FarhnChy/bmo_fridge_buddy)"
 OPEN_FOOD_FACTS_URL = (
     "https://world.openfoodfacts.org/api/v3.6/product/{barcode}.json"
@@ -248,8 +248,7 @@ def init_db() -> None:
             "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'inventory'"
         ).fetchone()
 
-        # Version 0.1 allowed only one row per barcode. Migrate it in place so
-        # different cartons of the same product can keep different dates.
+        # Migrate v0.1 barcodes to separate batches by expiration date.
         if existing_table and "barcode TEXT NOT NULL UNIQUE" in existing_table["sql"]:
             connection.execute("ALTER TABLE inventory RENAME TO inventory_legacy")
 
@@ -739,7 +738,7 @@ def main() -> None:
     sensor_stop = threading.Event()
 
     def sample_temperature() -> None:
-        # A DS18B20 read waits for conversion; keep that off the animation loop.
+        # Sensor conversion blocks, so read it off the animation loop.
         while not sensor_stop.is_set():
             temperature_c = read_temperature_c()
             with state.lock:

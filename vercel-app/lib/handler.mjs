@@ -27,7 +27,7 @@ export async function handleRequest(request, env = process.env, suppliedDb) {
       try { body = JSON.parse(raw); } catch { return json({ error: 'Enter your password.' }, 400); }
       const bucket = loginBucket(request, env.BMO_SESSION_SECRET);
       const cutoff = new Date(Date.now() - 15 * 60000).toISOString();
-      // Atomic increment: concurrent requests cannot evade the attempt limit.
+      // Count simultaneous login attempts atomically.
       const attempt = await db.prepare("INSERT INTO login_attempts (bucket, started_at, attempts) VALUES (?, ?, 1) ON CONFLICT (bucket) DO UPDATE SET attempts = CASE WHEN login_attempts.started_at < ? THEN 1 ELSE login_attempts.attempts + 1 END, started_at = CASE WHEN login_attempts.started_at < ? THEN excluded.started_at ELSE login_attempts.started_at END RETURNING attempts").bind(bucket, new Date().toISOString(), cutoff, cutoff).first();
       if (attempt.attempts > 5) return json({ error: 'Too many sign-in attempts. Try again in 15 minutes.' }, 429, { 'Retry-After': '900' });
       if (!await verifyPassword(body?.password, env.BMO_OWNER_PASSWORD_HASH)) return json({ error: 'That password did not match.' }, 401);
@@ -47,7 +47,7 @@ export async function handleRequest(request, env = process.env, suppliedDb) {
     const coreRequest = new Request(url, { method: request.method, headers, body });
     return await handleApi(coreRequest, { DB: db });
   } catch (e) {
-    // Database errors can include connection details; do not expose them.
+    // Database errors may contain credentials.
     console.error('BMO request failed:', e?.name || 'Error');
     return json({ error: 'The fridge service is unavailable. Please try again shortly.' }, 503);
   }

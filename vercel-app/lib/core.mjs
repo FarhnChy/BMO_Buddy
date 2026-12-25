@@ -18,8 +18,7 @@ export async function handleApi(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const user = request.headers.get("oai-authenticated-user-id");
-  // Hosted dispatch enforces owner-private access, including service uploads.
-  // Service callers can submit readings but cannot access the food inventory.
+  // Device tokens only authorize reading uploads.
   if (!(path === "/api/readings" && request.method === "POST") && !user) return error("Sign in to access your fridge.", 401);
   if (!["GET", "HEAD"].includes(request.method) && request.headers.get("Origin") && request.headers.get("Origin") !== url.origin) return error("Request origin is not allowed.", 403);
   try {

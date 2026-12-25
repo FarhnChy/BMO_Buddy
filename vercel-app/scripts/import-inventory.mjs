@@ -11,8 +11,7 @@ const statements=rows.map(row=>{
   return [row.barcode,row.name.trim(),row.quantity,date];
 });
 const sql=neon(process.env.DATABASE_URL);
-// Holding the inventory table lock makes the empty-destination check and all
-// inserts one atomic operation, including concurrent application writes.
+// Block writes between the empty-table check and the import.
 await sql.transaction([
   sql.query('LOCK TABLE inventory IN ACCESS EXCLUSIVE MODE',[]),
   sql.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM inventory) THEN RAISE EXCEPTION 'Destination inventory is not empty; import stopped.'; END IF; END $$",[]),

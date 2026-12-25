@@ -1,6 +1,8 @@
 ﻿// Guest data never leaves this browser or touches the owner's database.
 (() => {
   const key = 'bmo-guest-inventory-v1';
+
+  // Use local calendar days so dates stay correct near midnight.
   function dateIn(days) {
     const date = new Date();
     date.setDate(date.getDate() + days);
@@ -8,11 +10,13 @@
       .map(n => String(n).padStart(2, '0')).join('-');
   }
   window.fridgeDate = dateIn;
+
   let sample = [
-      {id: 1, name: 'Milk', barcode: 'manual:1', quantity: 1, expires_on: dateIn(3)},
-      {id: 2, name: 'Apples', barcode: 'manual:2', quantity: 4, expires_on: dateIn(7)},
-      {id: 3, name: 'Leftover soup', barcode: 'manual:3', quantity: 2, expires_on: dateIn(2)},
-    ];
+    {id: 1, name: 'Milk', barcode: 'manual:1', quantity: 1, expires_on: dateIn(3)},
+    {id: 2, name: 'Apples', barcode: 'manual:2', quantity: 4, expires_on: dateIn(7)},
+    {id: 3, name: 'Leftover soup', barcode: 'manual:3', quantity: 2, expires_on: dateIn(2)},
+  ];
+
   window.readGuestInventory = () => {
     const items = JSON.parse(localStorage.getItem(key) ?? '[]');
     if (!Array.isArray(items)) throw new Error('Cannot read saved inventory.');
@@ -56,6 +60,7 @@
       const id = match ? Number(match[1]) : Math.max(0, ...items.map(i => i.id)) + 1;
       const existing = items.find(i => i.id === id);
       if (match && !existing) throw new Error('Item not found.');
+      // Keep manually entered items separate, even with matching names.
       const batch = barcode && items.find(item => item.id !== id &&
         item.barcode === barcode && (item.expires_on || '') === (body.expires_on || ''));
       if (batch) {

@@ -18,7 +18,7 @@ function showApp(mode) {
   document.dispatchEvent(new Event('bmo:signed-in'));
 }
 
-// Start a fresh document so pending responses and form values cannot cross modes.
+// Reload to isolate pending requests and form data between modes.
 function leaveFridge() {
   stopScanner();
   appContent.hidden = true;

@@ -37,7 +37,7 @@ dialog { width:min(520px,calc(100% - 24px)); padding:20px; color:var(--ink); bor
 
 [hidden] { display: none !important; }
 
-/* Locally served BMO expressions; mood text remains available to screen readers. */
+/* OLED expressions */
 .face { flex:0 0 104px; width:104px; height:116px; padding:7px 7px 27px; border:3px solid #173b3a; border-radius:13px; background:#62b9aa; transform:rotate(-3deg); }
 .face .bmo-expression { display:none; width:100%; height:100%; object-fit:cover; border:2px solid #173b3a; border-radius:7px; background:#80e2cc; }
 .face.happy .bmo-happy,.face.sleepy .bmo-relaxed,.face.worried .bmo-worried,.face.cold .bmo-worried { display:block; }
@@ -54,7 +54,7 @@ dialog { width:min(520px,calc(100% - 24px)); padding:20px; color:var(--ink); bor
 @media(max-width:440px) { .scan-panel .section-heading { align-items:flex-start; flex-direction:column; gap:14px; } .scan-actions { width:100%; } .scan-actions > * { flex:1; text-align:center; } .hero > div:last-child { min-width:0; } input { min-width:0; width:100%; } }
 
 
-/* A quieter dashboard, with BMO's colors reserved for useful emphasis. */
+/* Dashboard */
 :root { --ink:#193631; --muted:#526b65; --bmo-dark:#246e60; --line:#d8e3df; --panel:#fff; }
 body { background:#f1f6f4; }
 .shell { width:min(1180px, 100%); display:grid; grid-template-columns:minmax(0, 1fr) minmax(320px, .8fr); gap:20px; padding:32px 24px 64px; }
@@ -93,7 +93,7 @@ button:focus-visible, .file-button:focus-within { outline:3px solid #5da998; out
 .welcome form button { margin-top:12px; }
 .welcome #login-message:empty { margin:0; }
 
-/* A paper note on a mint fridge door. */
+/* Welcome screen */
 .login-panel {
   grid-template-columns:minmax(0,1fr);
   padding:44px 16px 32px;

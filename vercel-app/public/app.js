@@ -48,7 +48,7 @@ async function lookupBarcode(barcode = $("#barcode").value) {
   }
 }
 
-// QR food labels contain a JSON object; never open arbitrary scanned URLs.
+// Parse food labels as JSON. Never open scanned URLs.
 async function handleScan(text) {
   text = text.trim();
   if (/^[0-9 ]{4,24}$/.test(text)) return lookupBarcode(text);
@@ -157,7 +157,11 @@ async function loadInventory() {
   const container = $("#inventory");
   try {
     state.inventory = await api("/api/inventory");
-    state.inventory.sort((a, b) => (a.expires_on || "z").localeCompare(b.expires_on || "z"));
+    // Show the earliest dates first and undated food last.
+    state.inventory.sort((a, b) => {
+      if (!a.expires_on || !b.expires_on) return Boolean(b.expires_on) - Boolean(a.expires_on);
+      return a.expires_on.localeCompare(b.expires_on);
+    });
     $(".hero .note").textContent = shelfNote(state.inventory);
     updateFilterCounts();
     renderInventory();
@@ -284,6 +288,7 @@ async function loadTemperatureHistory(hours = state.historyHours) {
   });
   try {
     const history = await api(`/api/temperature-history?hours=${hours}`);
+    // Ignore responses for a range the user has left.
     if (hours !== state.historyHours) return;
     state.history = history;
     drawTemperatureChart();
