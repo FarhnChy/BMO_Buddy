@@ -2,7 +2,7 @@ const $ = (selector) => document.querySelector(selector);
 const state = { scanner: null, scanLocked: false, product: null, inventory: [], filter: "all", history: null, historyHours: 24 };
 
 async function api(path, options = {}) {
-  if (window.bmoGuestMode) return window.bmoGuestApi(path, options);
+  if (window.fridgeMode !== "owner") return window.bmoGuestApi(path, options);
   const response = await fetch(path, {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
@@ -21,6 +21,11 @@ function setMessage(text, error = false) {
 
 async function lookupBarcode(barcode = $("#barcode").value) {
   barcode = barcode.trim();
+  if (window.fridgeMode !== "owner") {
+    $("#barcode").value = barcode.replaceAll(" ", "");
+    $("#name").focus();
+    return setMessage("Enter the product name. Online lookup is off in this mode.");
+  }
   if (!barcode) return setMessage("Scan or enter a barcode first.", true);
   setMessage("Looking up product…");
   try {
@@ -252,7 +257,7 @@ async function removeItem(id, all) {
 async function loadStatus() {
   try {
     const status = await api("/api/status");
-    const temperature = window.bmoGuestMode ? "Sample temperature: 37?F" : !status.pi_online ? "Pi offline - inventory is available" : status.temperature_f === null ? "No temperature sensor" : `${status.temperature_f}°F · ${status.temperature_status}`;
+    const temperature = window.fridgeMode === "guest" ? "Local inventory" : window.fridgeMode === "demo" ? "Sample temperature: 37\u00b0F" : !status.pi_online ? "Pi offline - inventory is available" : status.temperature_f === null ? "No temperature sensor" : `${status.temperature_f}°F · ${status.temperature_status}`;
     $("#status-line").textContent = `${temperature} · ${status.inventory_count} items · ${status.expiring_count} expiring soon`;
     const face = $("#bmo-face");
     face.className = `face ${status.bmo_mood}`;
@@ -263,6 +268,7 @@ async function loadStatus() {
 }
 
 async function loadTemperatureHistory(hours = state.historyHours) {
+  if (window.fridgeMode === "guest") return;
   state.historyHours = hours;
   document.querySelectorAll(".range").forEach((button) => {
     button.classList.toggle("active", Number(button.dataset.hours) === hours);

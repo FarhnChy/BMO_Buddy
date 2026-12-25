@@ -9,7 +9,36 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="manifest" href="/manifest.json">
   </head>
-  <body><div id="login-panel" class="login-panel" hidden><form id="login-form" class="panel"><p class="eyebrow">BMO Fridge Buddy</p><h1>Open your fridge</h1><p>Try a sample fridge, or sign in to your own.</p><label>Password<input id="login-password" type="password" autocomplete="current-password" required></label><button type="submit" class="primary wide">Sign in</button><button type="button" id="guest-start" class="secondary wide">Continue as guest</button><p class="note">Guest food stays in this browser and is separate from the owner?s fridge.</p><p id="login-message" class="message" role="status"></p></form></div><div id="app-content" hidden><div id="guest-banner" class="guest-banner" hidden>Guest mode ? Sample fridge. Changes stay in this browser.</div>
+  <body>
+    <main id="login-panel" class="login-panel">
+      <div class="welcome">
+        <p class="eyebrow">BMO Buddy</p>
+        <svg width="132" height="124" viewBox="0 0 132 124" aria-hidden="true">
+          <rect x="3" y="3" width="126" height="118" rx="19" fill="#59c5ae" stroke="#20665e" stroke-width="4"/>
+          <rect x="17" y="18" width="98" height="70" rx="10" fill="#dbf8df"/>
+          <g fill="#184f47"><circle cx="46" cy="49" r="5"/><circle cx="86" cy="49" r="5"/></g>
+          <path d="M53 63q13 15 26 0 M91 102h17 M99.5 94v16" stroke="#184f47" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <circle cx="36" cy="103" r="7" fill="#ffdf73"/><circle cx="57" cy="103" r="7" fill="#ff8067"/>
+        </svg>
+        <h1>What's in your fridge?</h1>
+        <p>Keep a list of your food and see what to use up first.</p>
+        <button id="guest-start" class="primary wide">Get started without an account</button>
+        <p class="note">Saved in this browser. Anyone using this browser profile can see your list. Clearing site data erases it.</p>
+        <button id="demo-start" class="secondary wide">Explore a sample fridge</button>
+        <details>
+          <summary>Owner sign-in &amp; sync info</summary>
+          <p>Personal accounts and sync aren't available yet. Only the Pi owner can sign in. Your local list stays here.</p>
+          <button id="resume-owner" class="primary wide" hidden>Open signed-in fridge</button>
+          <form id="login-form">
+            <label>Owner password<input id="login-password" type="password" autocomplete="current-password" required></label>
+            <button type="submit" class="primary wide">Sign in as owner</button>
+          </form>
+        </details>
+        <p id="login-message" role="status"></p>
+      </div>
+    </main>
+    <div id="app-content" hidden>
+      <div id="guest-banner" class="guest-banner" hidden></div>
     <main class="shell">
       <header class="hero">
         <div id="bmo-face" class="face sleepy" role="img" aria-label="BMO is waiting for the temperature sensor"><img class="bmo-expression bmo-happy" src="/bmo/happy.jpg" alt="" width="768" height="576"><img class="bmo-expression bmo-relaxed" src="/bmo/relaxed.jpg" alt="" width="800" height="600"><img class="bmo-expression bmo-worried" src="/bmo/worried.jpg" alt="" width="768" height="576"><div class="bmo-buttons" aria-hidden="true"><b></b><em></em><em></em></div></div>

@@ -30,7 +30,14 @@ local environment files, test results, dependency folders, and `.vercel` state.
 
 ## Guest mode and owner access
 
-Visitors can choose **Continue as guest** to try a sample fridge without a password. Guest inventory stays in that browser's local storage and is separate from the owner database. The temperature graph is sample data, and product lookup is unavailable in guest mode. Clearing browser data removes the guest inventory.
+New guests start empty. The existing localStorage key preserves earlier lists, including any old sample items, because we can't reliably tell those apart from user entries. Anyone with the same browser profile can access that list. Clearing site data removes it. The demo uses memory only. Neither mode calls the private API.
+
+### Before enabling personal sync
+
+- Use a managed identity provider and validate sessions server-side. Map the verified subject to an internal user ID. Never accept an owner ID from the client.
+- Back up Neon and rehearse on a copy. Bind the existing owner explicitly, backfill inventory ownership and associate historical readings with the owner's device. Require non-null foreign keys and replace the global batch constraint with (owner_id, barcode, expires_on). Scope every read, count, mutation and conflict check by owner. Test with two real test identities, including guessed item IDs, before enabling sign-up.
+- Pair only after an authenticated owner confirms a short-lived single-use challenge. Issue a revocable per-device upload token and derive the device from that token. Keep pairing disabled until then.
+- Offer an explicit import preview after sign-in. Show conflicts by barcode and expiration, default to skipping duplicates, and let the user choose quantities. Apply confirmed imports in an idempotent transaction. Keep the local copy until the user explicitly clears it.
 
 If the owner password is lost, generate a new password hash using `scripts/configure.py`, replace `BMO_OWNER_PASSWORD_HASH` in the Vercel project environment, and redeploy. Keep the existing database URL, session secret, and device token unchanged. This resets owner access without deleting inventory. Never share the password or hash in screenshots or chat.
 

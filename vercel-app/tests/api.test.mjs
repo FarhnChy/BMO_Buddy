@@ -28,6 +28,9 @@ test('Postgres inventory lifecycle, expiration batches, conflict, and status', a
 });
 test('identity spoofing and device token never grant inventory access',async()=>{
   const f=await fixture(); try {
+    for (const [path, method] of [['inventory','POST'],['inventory/1','PATCH'],['inventory/1','DELETE'],['status','GET'],['temperature-history','GET']]) {
+      assert.equal((await f.call(path,{method,authenticated:false})).status,401);
+    }
     assert.equal((await f.call('inventory',{authenticated:false,headers:{'oai-authenticated-user-id':'owner'}})).status,401);
     assert.equal((await f.call('inventory',{authenticated:false,headers:{authorization:`Bearer ${f.env.BMO_DEVICE_TOKEN}`}})).status,401);
     assert.equal((await f.call('readings',{method:'POST',body:{temperature_c:4},authenticated:false})).status,401);
