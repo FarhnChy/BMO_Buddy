@@ -21,3 +21,6 @@ venv/
 .tmp_hardware_photos/
 
 .tmp_bmo_references/
+
+# Personal project notes
+/TODO.md

@@ -26,10 +26,8 @@ python web_app.py
 ```
 
 Find the Pi's current address with `hostname -I` in another terminal, then open
-`http://<PI-IP>:5000` from a phone on the same private Wi-Fi. For example, if
-the address is `192.168.50.174`, open `http://192.168.50.174:5000`.
-Manual barcode entry and the
-**Take photo** option work from this local page. The ZXing barcode reader is
+`http://<PI-IP>:5000` from a phone on the same private Wi-Fi.
+Manual barcode entry and the **Take photo** option work from this local page. The ZXing barcode reader is
 stored in this repository, so the scanner itself loads without internet
 access. Product-name lookup still needs internet and falls back to an editable
 `Unknown item` name when offline. Continuous **Live scan** camera access

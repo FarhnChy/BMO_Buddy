@@ -1,45 +1,8 @@
-# Vercel migration
+# BMO Fridge Buddy web app
 
-This is the same BMO inventory UI packaged as a static page plus one Vercel
-Node.js Function, using persistent Neon Postgres. It has no Cloudflare or
-ChatGPT runtime dependency. The existing Sites app remains available while the
-Vercel version is tried.
+The guest list lives in browser storage. Anyone using that browser profile can see it, and clearing site data removes it. The demo uses sample food and readings in memory. Neither mode calls the private API.
 
-## Live deployment
-
-https://bmo-fridge-buddy.vercel.app/fridge
-
-Deployed on November 15, 2026 to Vercel Hobby with a Neon free-plan database.
-The function and database use the iad1 US East region. App secrets are stored
-as Vercel production secrets. This app uses its own owner password, not the
-Vercel account password. The initial generated password is saved locally in
-ignored `.vercel/owner-password.txt`; it is not stored in GitHub.
-
-Live verification passed: anonymous inventory access denied, owner sign-in,
-save to Neon, persistence after reload, edit, remove one, remove batch, sign-out,
-on-demand scanner loading, and layouts at 360, 390, 768 and 1280px. The test
-batch was removed afterward. Existing Sites/Pi inventory was not imported.
-
-One local-to-production sample measured a 597ms page HTTP response and three
-authenticated status requests at 79ms, 67ms and 69ms. These are round-trip
-samples, not full page-load timings or a controlled cold-start benchmark.
-Physical phone-camera scanning and Pi-to-cloud telemetry are still unverified.
-
-Deployment installs production dependencies only. `.vercelignore` excludes
-local environment files, test results, dependency folders, and `.vercel` state.
-
-## Guest mode and owner access
-
-New guests start empty. The existing localStorage key preserves earlier lists, including any old sample items, because we can't reliably tell those apart from user entries. Anyone with the same browser profile can access that list. Clearing site data removes it. The demo uses memory only. Neither mode calls the private API.
-
-### Before enabling personal sync
-
-- Use a managed identity provider and validate sessions server-side. Map the verified subject to an internal user ID. Never accept an owner ID from the client.
-- Back up Neon and rehearse on a copy. Bind the existing owner explicitly, backfill inventory ownership and associate historical readings with the owner's device. Require non-null foreign keys and replace the global batch constraint with (owner_id, barcode, expires_on). Scope every read, count, mutation and conflict check by owner. Test with two real test identities, including guessed item IDs, before enabling sign-up.
-- Pair only after an authenticated owner confirms a short-lived single-use challenge. Issue a revocable per-device upload token and derive the device from that token. Keep pairing disabled until then.
-- Offer an explicit import preview after sign-in. Show conflicts by barcode and expiration, default to skipping duplicates, and let the user choose quantities. Apply confirmed imports in an idempotent transaction. Keep the local copy until the user explicitly clears it.
-
-If the owner password is lost, generate a new password hash using `scripts/configure.py`, replace `BMO_OWNER_PASSWORD_HASH` in the Vercel project environment, and redeploy. Keep the existing database URL, session secret, and device token unchanged. This resets owner access without deleting inventory. Never share the password or hash in screenshots or chat.
+The owner account uses Neon Postgres for inventory and temperature history. The Pi has a separate token that only permits uploads to `POST /api/readings`.
 
 ## Deploy
 
@@ -59,10 +22,7 @@ If the owner password is lost, generate a new password hash using `scripts/confi
 4. Pull configuration into an ignored .env.local file and run `npm run
    db:migrate` before deployment. This creates the schema without deleting
    existing data. The build does not run database migrations.
-5. Deploy to Vercel, verify sign-in and inventory persistence, and measure the
-   live API's first request and subsequent request latency. Do not claim live
-   performance based on local timing. Existing Sites inventory is not copied
-   automatically; retain the old app until data transfer is confirmed.
+5. Deploy and check owner sign-in and inventory persistence.
 
 Run `python scripts/configure.py` locally to create an ignored .env.local with
 an owner password hash and separate secrets. It prompts for the password with
@@ -72,9 +32,6 @@ into chat, screenshots, client JavaScript, or shell commands.
 
 The private owner sign-in uses a hashed password, signed HttpOnly/Secure cookie,
 SameSite=Strict, origin checks, and a Postgres-backed sign-in attempt limit.
-Unauthenticated visitors can see only the sign-in form. Food APIs require the
-owner session; the Pi's token grants only POST /api/readings. A public recruiter
-demo should use a separate sample database or browser-local data.
 
 ## Validation
 
