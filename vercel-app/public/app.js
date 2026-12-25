@@ -145,10 +145,21 @@ async function scanPhoto(event) {
   }
 }
 
+function shelfNote(items) {
+  if (!items.length) return "What did you bring home today?";
+  const dated = items.filter(item => item.expires_on)
+    .sort((a, b) => a.expires_on.localeCompare(b.expires_on));
+  if (!dated.length) return "Add a date and I'll tell you what comes up first.";
+  const first = dated[0];
+  const prefix = expirationState(first.expires_on).key === "expired" ? "Past its date" : "Next up";
+  return `${prefix}: ${first.name} (${formatDate(first.expires_on)}).`;
+}
+
 async function loadInventory() {
   const container = $("#inventory");
   try {
     state.inventory = await api("/api/inventory");
+    $(".hero .note").textContent = shelfNote(state.inventory);
     updateFilterCounts();
     renderInventory();
   } catch (error) {
@@ -160,7 +171,7 @@ function renderInventory() {
   const container = $("#inventory");
   container.replaceChildren();
   if (!state.inventory.length) {
-    container.innerHTML = '<div class="empty"><strong>Your fridge log is empty.</strong><span>Scan or add your first item above.</span></div>';
+    container.innerHTML = '<div class="empty"><strong>Plenty of room in here!</strong><span>Scan a barcode or type a name under Add food.</span></div>';
     return;
   }
 

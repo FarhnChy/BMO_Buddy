@@ -37,6 +37,8 @@ try{
   await page.locator('#login-panel').waitFor({state:'visible'});
   await page.setViewportSize({width:360,height:800});
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.locator('#guest-start.group').waitFor();
+  await page.screenshot({path:'test-results/welcome.png',fullPage:true});
   await page.locator('#guest-start').click();
   assert.equal(await page.locator('.item-card').count(),0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -48,6 +50,7 @@ try{
   await page.locator('#demo-start').click();
   await page.locator('.item-card').first().waitFor();
   assert.equal(await page.locator('.item-card').count(),3);
+  assert.match(await page.locator('.hero .note').textContent(), /Leftover soup/);
   assert.equal(await page.getByText('Local pears').count(),0);
   await page.locator('#sign-out').click();
   await page.locator('#guest-start').click();

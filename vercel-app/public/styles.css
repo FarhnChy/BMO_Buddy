@@ -83,7 +83,7 @@ button:focus-visible, .file-button:focus-within { outline:3px solid #5da998; out
 .note,.message { font-size:.9rem; }
 .empty { border:1px dashed #b7ccc3; background:#f8fbf9; }
 .chart-wrap,.chart-wrap canvas { min-height:200px; height:200px; }
-.login-panel { background:#f1f6f4; }
+
 .welcome { width:min(100%,420px); min-width:0; text-align:center; color:#184f47; line-height:1.5; }
 .welcome svg { margin:20px auto; display:block; }
 .welcome h1 { line-height:1.15; margin:0; }
@@ -92,7 +92,49 @@ button:focus-visible, .file-button:focus-within { outline:3px solid #5da998; out
 .welcome form { text-align:left; }
 .welcome form button { margin-top:12px; }
 .welcome #login-message:empty { margin:0; }
-.login-panel { grid-template-columns:minmax(0,1fr); background:linear-gradient(#dcf6ed,#fafbf7); }
+
+/* A paper note on a mint fridge door. */
+.login-panel {
+  grid-template-columns:minmax(0,1fr);
+  padding:44px 16px 32px;
+  background:radial-gradient(#347e6b30 1px, transparent 1.3px) 0 0 / 18px 18px, #ccebe2;
+}
+.welcome {
+  position:relative;
+  width:min(100%,456px);
+  padding:32px clamp(16px,5vw,36px) 12px;
+  background:#fffdf4;
+  border:1px solid #b8d4c8;
+  border-radius:12px 12px 36px 12px;
+  box-shadow:0 5px #adcfc3, 0 24px 55px #145c4620;
+}
+.welcome::before {
+  content:"";
+  position:absolute;
+  width:112px;
+  height:30px;
+  top:-13px;
+  left:50%;
+  transform:translateX(-50%) rotate(-5deg);
+  background:repeating-linear-gradient(45deg,#ffdd80db 0 8px,#ffecacdb 8px 12px);
+}
+.welcome .eyebrow { margin:0; letter-spacing:.16em; }
+.welcome svg { transform:rotate(-4deg); filter:drop-shadow(0 5px #205e511c); }
+.welcome h1 { font-size:clamp(1.65rem,6vw,2.15rem); letter-spacing:-.045em; }
+.welcome h1 + p { max-width:32ch; margin-inline:auto; }
+.welcome .note { font-size:.82rem; line-height:1.45; margin:14px 6px 18px; }
+#guest-start { font-weight:750; white-space:normal; padding:12px; box-shadow:0 3px #123f39; }
+#demo-start { background:#fff1c1; border:1px solid #e6c870; border-radius:16px; }
+#demo-start:hover { background:#ffe69a; }
+.welcome summary { font-size:.9rem; }
+.welcome summary:focus-visible { outline:3px solid #246e60; }
+.hero .note { overflow-wrap:anywhere; }
+.hero > div:last-child { min-width:0; }
+.guest-banner { background:#fff1c1; }
+.empty { background:#fffdf4; border-color:#cfbd83; }
+@media (prefers-reduced-motion:reduce) {
+  #guest-start *, .magic-add * { animation:none !important; }
+}
 @media (max-width:800px) {
   .shell { display:flex; flex-direction:column; padding:20px 16px 48px; gap:16px; }
   .hero { order:0; }

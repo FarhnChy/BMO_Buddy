@@ -25,7 +25,8 @@ function leaveFridge() {
   location.reload();
 }
 document.addEventListener('bmo:signed-out', leaveFridge);
-document.querySelector('#guest-start').addEventListener('click', () => {
+document.querySelector('#guest-action').addEventListener('click', event => {
+  if (!event.target.closest('#guest-start') || document.querySelector('#login-form button').disabled) return;
   try {
     window.readGuestInventory();
     showApp('guest');
@@ -54,7 +55,7 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
   const button = event.currentTarget.querySelector('button');
   const password = document.querySelector('#login-password');
   const message = document.querySelector('#login-message');
-  const choices = document.querySelectorAll('.welcome > button');
+  const choices = document.querySelectorAll('#guest-start, #demo-start');
   choices.forEach(choice => choice.disabled = true);
   button.disabled = true; message.textContent = 'Signing in...';
   try {
