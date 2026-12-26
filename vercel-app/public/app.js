@@ -267,7 +267,7 @@ async function removeItem(id, all) {
 
 function formatReadingTime(timestamp) {
   return new Date(timestamp).toLocaleString([], {
-    month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
   });
 }
 
@@ -276,7 +276,7 @@ function describePi(status) {
   const seen = formatReadingTime(status.last_seen);
   if (!status.pi_online) return `Pi offline · Last seen ${seen}`;
   if (status.temperature_f === null) return `Pi online · No sensor reading · ${seen}`;
-  return `Pi online · ${status.temperature_f}°F · ${status.temperature_status} · ${seen}`;
+  return `Pi online · ${status.temperature_f}°F / ${status.temperature_c.toFixed(1)}°C · ${status.temperature_status} · ${seen}`;
 }
 
 async function loadStatus() {
@@ -398,7 +398,8 @@ function drawTemperatureChart() {
   context.fillText(new Date(timeMax).toLocaleString([], axisFormat), width - padding.right, height - 8);
   const low = Math.min(...temperatures).toFixed(1);
   const high = Math.max(...temperatures).toFixed(1);
-  $("#chart-summary").textContent = `Latest ${last.temperature_f.toFixed(1)}\u00b0F at ${formatReadingTime(last.timestamp)} / Low ${low}\u00b0F / High ${high}\u00b0F / ${points.length} reading${points.length === 1 ? "" : "s"}`;
+  const count = state.history.reading_count ?? points.length;
+  $("#chart-summary").textContent = `Latest ${last.temperature_f.toFixed(1)}\u00b0F at ${formatReadingTime(last.timestamp)} / Low ${low}\u00b0F / High ${high}\u00b0F / ${count} reading${count === 1 ? "" : "s"}`;
 }
 
 function formatDate(value) {
@@ -485,7 +486,18 @@ function refreshTemperature() {
   loadTemperatureHistory();
 }
 
-setInterval(refreshTemperature, 60000);
+let refreshTick = 0;
+let polling = false;
+setInterval(async () => {
+  if (polling || document.hidden || $("#app-content").hidden || window.fridgeMode !== "owner") return;
+  polling = true;
+  try {
+    const interval = state.historyHours === 1 ? 2 : 6;
+    await Promise.all([loadStatus(), ++refreshTick % interval === 0 && loadTemperatureHistory()]);
+  } finally {
+    polling = false;
+  }
+}, 10000);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || $("#app-content").hidden) return stopScanner();
   loadInventory();

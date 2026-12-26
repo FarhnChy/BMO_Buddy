@@ -26,7 +26,7 @@ function leaveFridge() {
 }
 document.addEventListener('bmo:signed-out', leaveFridge);
 document.querySelector('#guest-action').addEventListener('click', event => {
-  if (!event.target.closest('#guest-start') || document.querySelector('#login-form button').disabled) return;
+  if (!event.target.closest('#guest-start') || document.querySelector('#login-form button')?.disabled) return;
   try {
     window.readGuestInventory();
     showApp('guest');
@@ -35,39 +35,52 @@ document.querySelector('#guest-action').addEventListener('click', event => {
   }
 });
 document.querySelector('#demo-start').addEventListener('click', () => showApp('demo'));
-const ownerDetails = document.querySelector('.welcome details');
-const resumeOwner = document.querySelector('#resume-owner');
-resumeOwner.addEventListener('click', () => showApp('owner'));
-ownerDetails.addEventListener('toggle', async () => {
-  if (!ownerDetails.open) return;
-  try {
-    const response = await fetch('/api/session', {cache:'no-store'});
-    const signedIn = response.ok && (await response.json()).signed_in;
-    resumeOwner.hidden = !signedIn;
-    document.querySelector('#login-form').hidden = signedIn;
-  } catch {
-    resumeOwner.hidden = true;
-    document.querySelector('#login-form').hidden = false;
-  }
+async function openPrivateLink() {
+  const key = location.hash.slice(1);
+  if (!/^[a-f0-9]{64}$/.test(key)) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  const headers = {'x-bmo-access': key, 'Content-Type':'application/json'};
+  const response = await fetch('/api/access', {method:'POST', headers});
+  if (!response.ok || loginPanel.hidden) return;
+  const {signed_in} = await response.json();
+  const status = document.querySelector('#login-message');
+  status.insertAdjacentHTML('beforebegin', `
+          <button id="resume-owner" class="primary wide" hidden>Open signed-in fridge</button>
+          <form id="login-form">
+            <label>Owner password<input id="login-password" type="password" autocomplete="current-password" required></label>
+            <button type="submit" class="primary wide">Sign in as owner</button>
+          </form>
+  `);
+  const resume = document.querySelector('#resume-owner');
+  resume.hidden = !signed_in;
+  resume.addEventListener('click', () => showApp('owner'));
+  document.querySelector('#login-form').hidden = signed_in;
+  document.querySelector('#login-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button');
+    const password = document.querySelector('#login-password');
+    const message = document.querySelector('#login-message');
+    const choices = document.querySelectorAll('#guest-start, #demo-start');
+    choices.forEach(choice => choice.disabled = true);
+    button.disabled = true; message.textContent = 'Signing in...';
+    try {
+      const response = await fetch('/api/login', { method:'POST', headers, body:JSON.stringify({password:password.value}) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Sign-in failed.');
+      password.value = ''; message.textContent = ''; showApp('owner');
+    } catch(error) { message.textContent = error.message; }
+    finally {
+      button.disabled = false;
+      choices.forEach(choice => choice.disabled = false);
+    }
+  });
+}
+// Opening the shortcut in an existing tab can change only the fragment.
+window.addEventListener('hashchange', () => {
+  if (/^#[a-f0-9]{64}$/.test(location.hash)) location.reload();
 });
-document.querySelector('#login-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector('button');
-  const password = document.querySelector('#login-password');
-  const message = document.querySelector('#login-message');
-  const choices = document.querySelectorAll('#guest-start, #demo-start');
-  choices.forEach(choice => choice.disabled = true);
-  button.disabled = true; message.textContent = 'Signing in...';
-  try {
-    const response = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:password.value}) });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Sign-in failed.');
-    password.value = ''; message.textContent = ''; showApp('owner');
-  } catch(error) { message.textContent = error.message; }
-  finally {
-    button.disabled = false;
-    choices.forEach(choice => choice.disabled = false);
-  }
+openPrivateLink().catch(() => {
+  document.querySelector('#login-message').textContent = 'Could not open the private link. Reopen it to retry.';
 });
 document.querySelector('#sign-out').addEventListener('click', async () => {
   try {

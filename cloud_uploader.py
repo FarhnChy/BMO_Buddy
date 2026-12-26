@@ -59,7 +59,7 @@ def main():
                 raise SystemExit(1)
         if args.once:
             return
-        time.sleep(60)
+        time.sleep(15 if device_token else 60)
 
 
 if __name__ == "__main__":

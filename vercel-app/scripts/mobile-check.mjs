@@ -85,9 +85,10 @@ try{
   await page.locator('[data-filter="undated"]').click();
   assert.equal(await page.locator('.item-card strong').textContent(), 'Local pears');
   await page.locator('#sign-out').click();
-  await page.locator('summary').waitFor();
+  await page.locator('#guest-start').waitFor();
+  assert.equal(await page.locator('#login-form').count(), 0);
   assert.ok(!requests.some(url => url.includes('/api/')));
-  await page.locator('summary').click();
+  await page.goto(origin+'/#'+f.key);
   await page.locator('#login-password').fill(f.password);
   await page.locator('#login-form button').click();
   await page.locator('#app-content').waitFor({state:'visible'});
@@ -122,7 +123,7 @@ try{
   assert.equal(await page.locator('#name').inputValue(),'QR test leftovers');
   await page.locator('#item-form [type=submit]').click();await page.waitForFunction(()=>document.querySelectorAll('.item-card').length===2);
   await page.reload();
-  await page.locator('summary').click();
+  await page.goto(origin+'/#'+f.key);
   await page.locator('#resume-owner').click();
   await page.locator('.item-card').first().waitFor();
   await page.locator('#sign-out').click();await page.locator('#login-panel').waitFor({state:'visible'});

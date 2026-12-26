@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { handleApi } from './core.mjs';
 import { getDatabase } from './database.mjs';
 import { sameSecret, verifyPassword, sessionCookie, hasSession, clearSessionCookie, loginBucket } from './auth.mjs';
@@ -19,6 +20,14 @@ export async function handleRequest(request, env = process.env, suppliedDb) {
   try {
     if (path === '/api/session' && request.method === 'GET') return json({ signed_in: hasSession(request, env.BMO_SESSION_SECRET) });
     if (path === '/api/logout' && request.method === 'POST') return json({ signed_in: false }, 200, { 'Set-Cookie': clearSessionCookie() });
+    if (path === '/api/login' || path === '/api/access') {
+      const key = request.headers.get('x-bmo-access') || '';
+      if (request.method !== 'POST' || !/^[a-f0-9]{64}$/.test(key) ||
+          !sameSecret(createHash('sha256').update(key).digest('hex'), env.BMO_ACCESS_HASH)) {
+        return json({ error: 'Not found.' }, 404);
+      }
+      if (path === '/api/access') return json({ signed_in: hasSession(request, env.BMO_SESSION_SECRET) });
+    }
     const db = suppliedDb || getDatabase(env.DATABASE_URL);
     if (path === '/api/login' && request.method === 'POST') {
       const raw = await request.text();

@@ -7,6 +7,14 @@ import bmo_fridge
 
 
 class TemperatureFeatureTest(unittest.TestCase):
+    @patch.object(Path, "glob", return_value=[Path("probe")])
+    @patch.object(Path, "exists", return_value=True)
+    @patch.object(bmo_fridge, "OFFSET_C", -0.25)
+    def test_probe_validation_and_calibration(self, *_):
+        for raw, expected in [(85000, None), (-127000, None), (4000, 3.75)]:
+            with patch.object(Path, "read_text", return_value=f"crc YES\nt={raw}"):
+                self.assertEqual(bmo_fridge.read_temperature_c(), expected)
+
     def setUp(self):
         self.log_path = Path(__file__).parent / ".temperature_history.csv"
         self.log_path.unlink(missing_ok=True)

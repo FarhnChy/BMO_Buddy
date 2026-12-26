@@ -35,6 +35,23 @@ TEMP_LOG_PATH = BASE_DIR / "temperature_log.csv"
 
 DISPLAY_REFRESH_SECONDS = 0.15
 SENSOR_REFRESH_SECONDS = 1
+
+
+def calibration_offset():
+    """Both Pi services read the same optional probe correction on startup."""
+    try:
+        offset = float((BASE_DIR / ".temperature-offset-c").read_text().strip())
+    except FileNotFoundError:
+        return 0.0
+    except (ValueError, OSError):
+        offset = None
+    if offset is not None and -5 <= offset <= 5:
+        return offset
+    print("[sensor] Invalid calibration, using raw readings.")
+    return 0.0
+
+
+OFFSET_C = calibration_offset()
 TEMPERATURE_LOG_SECONDS = 10
 EXPIRATION_CHECK_SECONDS = 30
 EXPIRING_SOON_DAYS = 3
@@ -204,21 +221,29 @@ class BmoDisplay:
 
     def draw_bmo_face(self, mood: str, closed_eyes: bool = False) -> None:
         assert self.draw is not None
-        # BMO's simple oval eyes and small mouth, with room for one footer.
+        # Keep the eyes and smile centered above the temperature footer.
         if closed_eyes or mood == "sleepy":
-            self.draw.line((36, 18, 45, 18), fill=255, width=2)
-            self.draw.line((82, 18, 91, 18), fill=255, width=2)
+            self.draw.line((32, 19, 41, 19), fill=255, width=2)
+            self.draw.line((86, 19, 95, 19), fill=255, width=2)
         else:
-            self.draw.ellipse((38, 12, 43, 23), fill=255)
-            self.draw.ellipse((84, 12, 89, 23), fill=255)
+            self.draw.ellipse((33, 15, 40, 23), fill=255)
+            self.draw.ellipse((87, 15, 94, 23), fill=255)
+        if mood == "worried":
+            # Raised inner brows and a bead of sweat above the warm footer.
+            self.draw.line((29, 11, 42, 7), fill=255, width=2)
+            self.draw.line((85, 7, 98, 11), fill=255, width=2)
+            self.draw.polygon([(106, 14), (103, 21), (109, 21)], fill=255)
+            self.draw.ellipse((103, 18, 109, 24), fill=255)
         if mood == "cold":
+            for x in (19, 108):
+                self.draw.line((x, 16, x + 3, 21, x, 26, x + 3, 31), fill=255, width=2)
             self.draw.line((51, 35, 57, 29, 64, 35, 71, 29, 77, 35), fill=255, width=2)
         elif mood == "worried":
             self.draw.arc((55, 31, 73, 41), 190, 350, fill=255, width=2)
         elif mood == "sleepy":
             self.draw.line((59, 34, 69, 34), fill=255, width=2)
         else:
-            self.draw.arc((53, 24, 75, 36), 0, 180, fill=255, width=2)
+            self.draw.arc((48, 17, 79, 34), 10, 170, fill=255, width=3)
 
 
 @contextmanager
@@ -565,7 +590,10 @@ def read_temperature_c() -> float | None:
     except ValueError:
         return None
 
-    return milli_celsius / 1000.0
+    # A disconnected or newly powered fridge probe can report a CRC-valid 85 C.
+    if milli_celsius == 85000 or not -55000 <= milli_celsius <= 125000:
+        return None
+    return round(milli_celsius / 1000.0 + OFFSET_C, 3)
 
 
 def log_temperature(timestamp: datetime, temperature_c: float | None) -> None:
@@ -740,10 +768,11 @@ def main() -> None:
     def sample_temperature() -> None:
         # Sensor conversion blocks, so read it off the animation loop.
         while not sensor_stop.is_set():
+            started = time.monotonic()
             temperature_c = read_temperature_c()
             with state.lock:
                 state.last_temperature_c = temperature_c
-            sensor_stop.wait(SENSOR_REFRESH_SECONDS)
+            sensor_stop.wait(max(0, SENSOR_REFRESH_SECONDS - (time.monotonic() - started)))
 
     sensor_thread = threading.Thread(target=sample_temperature, daemon=True)
     sensor_thread.start()

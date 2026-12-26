@@ -1,4 +1,24 @@
 const OFFLINE_MS = 3 * 60 * 1000;
+// Keep bucket endpoints and extremes so compression never masks an outage or spike.
+function chartPoints(rows, hours) {
+  if (hours === 1) return rows;
+  const points = [];
+  const bucketMs = hours === 168 ? 600000 : 120000;
+  for (let i = 0; i < rows.length;) {
+    let low = i, high = i, end = i;
+    const start = Date.parse(rows[i].timestamp);
+    while (end + 1 < rows.length) {
+      const next = Date.parse(rows[end + 1].timestamp);
+      if (next - start >= bucketMs || next - Date.parse(rows[end].timestamp) >= OFFLINE_MS) break;
+      end++;
+      if (rows[end].temperature_c < rows[low].temperature_c) low = end;
+      if (rows[end].temperature_c > rows[high].temperature_c) high = end;
+    }
+    for (const index of [...new Set([i, low, high, end])].sort((a,b) => a-b)) points.push(rows[index]);
+    i = end + 1;
+  }
+  return points;
+}
 const json = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const error = (message, status = 400) => json({ error: message }, status);
 function foodInput(body) {
@@ -70,14 +90,15 @@ export async function handleApi(request, env) {
       if (![1, 24, 168].includes(hours)) return error("Choose 1, 24, or 168 hours.");
       const now = Date.now();
       const cutoff = new Date(now - hours * 3600000).toISOString();
-      const { results } = await db.prepare("SELECT timestamp, temperature_c FROM readings WHERE timestamp >= ? AND temperature_c IS NOT NULL ORDER BY id DESC LIMIT 10080").bind(cutoff).all();
+      const { results } = await db.prepare("SELECT timestamp, temperature_c FROM readings WHERE timestamp >= ? AND temperature_c IS NOT NULL ORDER BY id DESC LIMIT 40320").bind(cutoff).all();
       return json({
         hours,
         as_of: new Date(now).toISOString(),
         offline_ms: OFFLINE_MS,
         safe_min_f: 32,
         safe_max_f: 40,
-        points: results.reverse().map(r => ({
+        reading_count: results.length,
+        points: chartPoints(results.reverse(), hours).map(r => ({
           ...r,
           temperature_f: r.temperature_c * 9 / 5 + 32,
         })),
